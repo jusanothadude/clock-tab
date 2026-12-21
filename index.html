@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clock</title>
+<meta name="claude:search" content="A full-screen clock tab with five minimalist themes: Modern, Flip, Terminal, Phosphor and VCR. Switch between digital and analog, 12 or 24 hour, seconds, and a calendar line. Open the menu with Enter, Escape or Space. Looks like a desk clock, flip clock or retro CRT display.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400&family=Oswald:wght@600&family=VT323&family=Press+Start+2P&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);transition:background .4s}
+body[data-theme=modern]{--bg:#0e0e10;--fg:#f2f2f2;--dim:#4a4a50;--acc:#ff6b4a;--font:'Jost','Helvetica Neue',Arial,sans-serif;--fw:200}
+@media (prefers-color-scheme:light){body[data-theme=modern]{--bg:#f6f5f2;--fg:#1a1a1a;--dim:#b5b3ad}}
+body[data-theme=flip]{--bg:#111;--fg:#ece7dc;--dim:#555;--acc:#ff9d2e;--font:'Oswald','Arial Narrow',sans-serif;--fw:600}
+body[data-theme=terminal]{--bg:#010b03;--fg:#35ff5c;--dim:#126b27;--acc:#35ff5c;--font:'VT323','Courier New',monospace;--fw:400;text-transform:uppercase}
+body[data-theme=phosphor]{--bg:#0b0800;--fg:#ffc61a;--dim:#5a4308;--acc:#ffc61a;--font:'Press Start 2P','Courier New',monospace;--fw:400;text-transform:uppercase}
+body[data-theme=vcr]{--bg:#05060f;--fg:#f1f1ff;--dim:#3b3d58;--acc:#ff3b6b;--font:'Silkscreen','Courier New',monospace;--fw:400;text-transform:uppercase}
+body[data-theme=vcr][data-blue=true]{--bg:#1230c8;--dim:#6f86f0}
+#menu h3{margin:20px 0 12px;padding-top:14px;border-top:1px solid var(--dim);font-size:1em;font-weight:inherit;letter-spacing:.15em;color:var(--acc)}
+#app{position:fixed;inset:0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);display:flex;align-items:center;justify-content:center}
+#clockbox{width:50vw;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:var(--fw)}
+body[data-layout=h] #clockbox{width:100%;height:50%}
+#face{display:flex;align-items:center;justify-content:center;max-width:100%}
+#dig{display:inline-flex;align-items:center;line-height:1;white-space:nowrap}
+.ap{font-size:.2em;margin-left:.3em;align-self:flex-end;opacity:.8}
+#cal{margin-top:.5em;letter-spacing:.08em;color:var(--fg);opacity:.75;text-align:center;white-space:nowrap}
+body[data-theme=modern] #cal{font-weight:200}
+body[data-theme=modern] .cl{display:inline-block;width:.56em;text-align:center}
+body[data-theme=modern] .cl.co{width:.28em}
+.ap{min-width:1.7em}
+body[data-theme=terminal] #face,body[data-theme=terminal] #cal{text-shadow:0 0 .12em #35ff5c,0 0 .5em rgba(53,255,92,.5)}
+body[data-theme=phosphor] #face,body[data-theme=phosphor] #cal{text-shadow:0 0 .12em #ffc61a,0 0 .6em rgba(255,170,0,.55)}
+body[data-theme=phosphor] #face svg{filter:drop-shadow(0 0 .1em #ffc61a)}
+body[data-theme=terminal] #face svg{filter:drop-shadow(0 0 3px #35ff5c)}
+body[data-theme=vcr] #clockbox{filter:drop-shadow(-3px 0 0 rgba(255,0,60,.75)) drop-shadow(3px 0 0 rgba(0,200,255,.75));animation:wob 5s steps(1) infinite}
+@keyframes wob{0%,92%,100%{transform:none}93%{transform:translateX(5px)}95%{transform:translateX(-3px)}97%{transform:translateX(2px)}}
+svg text{font-family:var(--font);font-weight:var(--fw);fill:var(--fg);text-anchor:middle;dominant-baseline:central}
+svg .tk{stroke:var(--dim)} svg .tm{stroke:var(--fg)} svg .hd{stroke:var(--fg);stroke-linecap:round;fill:none}
+svg .sh{stroke:var(--acc)}
+body[data-theme=terminal] svg .hd,body[data-theme=phosphor] svg .hd,body[data-theme=vcr] svg .hd{stroke-linecap:square}
+.seg svg{height:1em;width:.66em;margin:0 -.02em;fill:currentColor;overflow:visible}
+.seg svg.c{width:.3em}
+.seg .off{opacity:.09}
+.flip .card{position:relative;width:.72em;height:1em;margin:0 .03em;perspective:4em;color:#ece7dc}
+.flip .card>div{position:absolute;left:0;right:0;overflow:hidden;background:linear-gradient(#2b2b2b,#1c1c1c);border-radius:.07em}
+.flip .card span{display:block;height:1em;line-height:1em;text-align:center}
+.flip .t,.flip .ft{top:0;height:50%;border-bottom:1px solid #000}
+.flip .b,.flip .fb{bottom:0;height:50%;background:linear-gradient(#1c1c1c,#242424)}
+.flip .b span,.flip .fb span{margin-top:-.5em}
+.flip .f{display:none;backface-visibility:hidden}
+.flip .go .ft{display:block;transform-origin:bottom;animation:ftd .3s ease-in forwards}
+.flip .go .fb{display:block;transform-origin:top;transform:rotateX(90deg);animation:fbd .3s .3s ease-out forwards}
+@keyframes ftd{to{transform:rotateX(-90deg)}}@keyframes fbd{to{transform:rotateX(0)}}
+.flip .sep{display:flex;flex-direction:column;justify-content:center;gap:.18em;margin:0 .08em}
+.flip .sep i{width:.07em;height:.07em;background:#ece7dc;border-radius:50%}
+.scan,.band{display:none;position:fixed;pointer-events:none}
+.scan{inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+body[data-theme=terminal] .scan,body[data-theme=phosphor] .scan,body[data-theme=vcr] .scan{display:block}
+body[data-theme=phosphor]::after,body[data-theme=terminal]::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+.band{left:0;right:0;top:-20vh;height:16vh;background:linear-gradient(transparent,rgba(255,255,255,.1) 60%,rgba(255,255,255,.22) 96%,transparent);animation:band 7s linear infinite}
+body[data-theme=vcr] .band{display:block}
+@keyframes band{to{transform:translateY(130vh)}}
+#hint{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;letter-spacing:.1em;opacity:0;pointer-events:none;color:var(--fg);transition:opacity .3s;z-index:5}
+body[data-theme=phosphor] #hint{font-size:9px}
+body[data-theme=terminal] #hint{font-size:18px}
+#menu{position:fixed;top:0;right:0;bottom:0;width:min(360px,100%);padding:calc(18px + env(safe-area-inset-top,0px)) 18px 18px;overflow-y:auto;background:var(--bg);border-left:1px solid var(--dim);z-index:10;font-size:14px;font-weight:400;text-transform:none;color:var(--fg);font-family:var(--font)}
+body[data-theme=phosphor] #menu{font-size:9px;line-height:1.6}
+body[data-theme=terminal] #menu{font-size:19px}
+body[data-theme=terminal] #menu,body[data-theme=phosphor] #menu,body[data-theme=vcr] #menu{text-transform:uppercase}
+#menu[hidden]{display:none}
+#menu h2{margin:0 0 14px;font-size:1.1em;font-weight:inherit;letter-spacing:.15em;color:var(--acc)}
+.row{margin-bottom:14px}.row label{display:block;opacity:.6;margin-bottom:6px;letter-spacing:.08em}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+#menu button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--dim);padding:6px 10px;cursor:pointer;border-radius:3px;text-transform:inherit}
+#menu button:hover,#menu button:focus-visible{border-color:var(--fg);outline:none}
+#menu button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.foot{opacity:.5;margin-top:18px}
+</style>
+</head>
+<body data-theme="modern" data-layout="w">
+<div id="app"><div id="clockbox"><div id="face"></div><div id="cal"></div></div></div>
+<div class="scan"></div><div class="band"></div>
+<div id="hint"></div>
+<div id="menu" hidden></div>
+<script>
+const THEMES=[['modern','Modern'],['flip','Flip'],['terminal','Terminal'],['phosphor','Phosphor'],['vcr','VCR']];
+const HINTS={modern:'Press Space, Enter or Esc for menu',flip:'Press Space, Enter or Esc for menu',terminal:'> PRESS [ENTER] FOR MENU_',phosphor:'PRESS ENTER FOR MENU',vcr:'PLAY  PRESS ENTER FOR MENU'};
+let S={theme:'modern',mode:'digital',h24:false,zero:true,secs:true,wd:'full',dm:'off',layout:'w',seg:false,vcrBlue:false,yr:'off',ny:'4',ord:'mdy'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('clockTab')||'{}'))}catch(e){}
+const $=id=>document.getElementById(id),face=$('face'),cal=$('cal'),menu=$('menu'),hint=$('hint');
+const pad=n=>String(n).padStart(2,'0');
+const eff=()=>S.theme==='flip'?'digital':S.mode;
+let last='',flipKey='',ht,Z=300;
+
+function timeStr(d){let h=d.getHours(),ap='';if(!S.h24){ap=h>=12?'PM':'AM';h=h%12||12}
+ return{main:((S.h24||S.zero)?pad(h):''+h)+':'+pad(d.getMinutes())+(S.secs?':'+pad(d.getSeconds()):''),ap}}
+const SEGS={a:[10,2,40,8],b:[50,12,8,38],c:[50,56,8,38],d:[10,94,40,8],e:[2,56,8,38],f:[2,12,8,38],g:[10,48,40,8]};
+const MAP=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+function sevenSeg(c){if(c===':')return '<svg class="c" viewBox="0 0 24 104"><circle cx="12" cy="34" r="6"/><circle cx="12" cy="72" r="6"/></svg>';
+ const on=MAP[+c];return '<svg viewBox="-4 0 68 104"><g transform="translate(6 0) skewX(-6)">'+Object.keys(SEGS).map(k=>{const r=SEGS[k];return `<rect class="${on.includes(k)?'':'off'}" x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="3"/>`}).join('')+'</g></svg>'}
+function card(c){return `<div class="card" data-v="${c}"><div class="t"><span>${c}</span></div><div class="b"><span>${c}</span></div><div class="f ft"><span></span></div><div class="f fb"><span></span></div></div>`}
+function upd(k,c){const o=k.dataset.v,q=s=>k.querySelector(s);k.dataset.v=c;q('.t span').textContent=c;q('.ft span').textContent=o;q('.fb span').textContent=c;
+ k.classList.remove('go');void k.offsetWidth;k.classList.add('go');setTimeout(()=>{q('.b span').textContent=k.dataset.v;k.classList.remove('go')},620)}
+function flip(d){const{main,ap}=timeStr(d),key=main.replace(/\d/g,'#')+ap;
+ if(key!==flipKey){flipKey=key;face.innerHTML='<div id="dig" class="flip">'+[...main].map(c=>c===':'?'<div class="sep"><i></i><i></i></div>':card(c)).join('')+(ap?`<div class="ap">${ap}</div>`:'')+'</div>';fit();return}
+ const k=$('dig').children;[...main].forEach((c,i)=>{if(c!==':'&&k[i].dataset.v!==c)upd(k[i],c)});if(ap)k[k.length-1].textContent=ap}
+function analog(d){const h=d.getHours()%12,m=d.getMinutes(),s=d.getSeconds();let o=`<svg viewBox="-110 -110 220 220" width="${Z}" height="${Z}">`;
+ for(let i=0;i<60;i++){const M=i%5==0;o+=`<line class="${M?'tm':'tk'}" x1="0" y1="${M?-93:-97}" x2="0" y2="-102" stroke-width="${M?2:1}" transform="rotate(${i*6})"/>`}
+ for(let n=1;n<=12;n++){const a=n*Math.PI/6;o+=`<text x="${(Math.sin(a)*76).toFixed(1)}" y="${(-Math.cos(a)*76).toFixed(1)}" font-size="17">${n}</text>`}
+ o+=`<line class="hd" y2="-50" stroke-width="4" transform="rotate(${(h+m/60)*30})"/><line class="hd" y2="-80" stroke-width="2.5" transform="rotate(${(m+s/60)*6})"/>`;
+ if(S.secs)o+=`<line class="sh" y1="14" y2="-88" stroke-width="1.2" transform="rotate(${s*6})"/>`;
+ return o+'<circle r="3.5" style="fill:var(--acc)"/></svg>'}
+function calText(d){const p=[];if(S.wd!=='off')p.push(d.toLocaleDateString('en-US',{weekday:S.wd==='full'?'long':'short'}));
+ const Y=d.getFullYear();
+ if(S.dm==='date'){let t=d.toLocaleDateString('en-US',{month:S.wd==='short'?'short':'long',day:'numeric'});if(S.yr!=='off')t+=', '+(S.yr==='2'?pad(Y%100):Y);p.push(t)}
+ if(S.dm==='day')p.push(d.getDate());
+ if(S.dm==='num'){const mo=pad(d.getMonth()+1),da=pad(d.getDate()),y=S.ny==='2'?pad(Y%100):''+Y;p.push({mdy:[mo,da,y],dmy:[da,mo,y],ymd:[y,mo,da]}[S.ord].join('/'))}
+ return p.join(' · ')}
+function fit(){const box=$('clockbox'),bw=box.clientWidth,bh=box.clientHeight,hasCal=S.wd!=='off'||S.dm!=='off';
+ if(eff()==='analog'){Z=Math.min(bw*.92,bh*(hasCal?.78:.92));const sv=face.firstChild;if(sv){sv.setAttribute('width',Z);sv.setAttribute('height',Z)}cal.style.fontSize=Math.max(13,Z*.065)+'px'}
+ else{const d=$('dig');if(!d)return;d.style.fontSize='100px';const sz=100*Math.min(bw*.92/d.offsetWidth,bh*.5/d.offsetHeight);d.style.fontSize=sz+'px';cal.style.fontSize=Math.max(13,Math.min(sz*.2,bw*.055,bh*.06))+'px'}}
+function tick(force){const d=new Date();cal.textContent=calText(d);
+ if(eff()==='analog'){face.innerHTML=analog(d);if(force)fit();return}
+ if(S.theme==='flip'){flip(d);return}
+ const{main,ap}=timeStr(d),seg=S.theme==='phosphor'&&S.seg;
+ const html=(seg?[...main].map(sevenSeg).join(''):S.theme==='modern'?[...main].map(c=>`<span class="cl${c===':'?' co':''}">${c}</span>`).join(''):main)+(ap?`<span class="ap">${ap}</span>`:'');
+ if(force||html!==last){last=html;face.innerHTML=`<div id="dig" class="${seg?'seg':''}">${html}</div>`;fit()}}
+
+function rows(){const dig=eff()==='digital';return[
+ ['theme','Theme',THEMES,1],['mode','Clock',[['digital','Digital'],['analog','Analog']],S.theme!=='flip'],
+ ['h24','Hours',[[false,'12 hour'],[true,'24 hour']],dig],['zero','Leading zero',[[true,'On'],[false,'Off']],dig&&!S.h24],
+ ['secs','Seconds',[[true,'On'],[false,'Off']],1],['layout','Fills half the screen',[['w','Left to right'],['h','Top to bottom']],1],['seg','Phosphor font',[[false,'Blocky'],[true,'Seven-segment']],S.theme==='phosphor'&&dig],['vcrBlue','VCR background',[[false,'Dark'],[true,'Blue']],S.theme==='vcr'],['_h','Date Options',null,1],['wd','Weekday',[['off','Off'],['short','Short'],['full','Full']],1],
+ ['dm','Date / day',[['off','Off'],['date','Month, day'],['day','Day 1–31'],['num','Numeric']],1],['yr','Year after month, day',[['off','None'],['2','XX'],['4','XXXX']],S.dm==='date'],['ny','Numeric year',[['2','XX/XX/XX'],['4','XX/XX/XXXX']],S.dm==='num'],['ord','Numeric order',[['mdy','Month/Day/Year'],['dmy','Day/Month/Year'],['ymd','Year/Month/Day']],S.dm==='num'],
+ ]}
+function renderMenu(){menu.innerHTML='<h2>MENU</h2>'+rows().filter(r=>r[3]).map(r=>r[2]===null?`<h3>${r[1]}</h3>`:`<div class="row"><label>${r[1]}</label><div class="opts">${r[2].map((o,i)=>`<button data-k="${r[0]}" data-i="${i}" class="${S[r[0]]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')+'<div class="foot">Enter, Esc or Space to close</div>'}
+function showHint(){hint.textContent=HINTS[S.theme];hint.style.opacity=.75;clearTimeout(ht);ht=setTimeout(()=>{hint.style.transition='opacity 2.5s';hint.style.opacity=0;setTimeout(()=>hint.style.transition='opacity .3s',2600)},10000)}
+function apply(){document.body.dataset.theme=S.theme;document.body.dataset.layout=S.layout;document.body.dataset.blue=S.vcrBlue;last='';flipKey='';face.innerHTML='';
+ try{localStorage.setItem('clockTab',JSON.stringify(S))}catch(e){}renderMenu();tick(true)}
+menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=rows().find(r=>r[0]===b.dataset.k),prev=S.theme;S[r[0]]=r[2][+b.dataset.i][0];apply();if(S.theme!==prev)showHint()});
+addEventListener('keydown',e=>{if(!['Enter','Escape',' '].includes(e.key))return;
+ if(e.target.tagName==='BUTTON'&&e.key!=='Escape')return;
+ e.preventDefault();menu.hidden=!menu.hidden});
+addEventListener('resize',()=>tick(true));
+apply();showHint();setInterval(()=>tick(false),250);
+</script>
+</body>
+</html>
